@@ -5,7 +5,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/jarvis-jonsbot/wordle-solver/internal/types"
+	"github.com/ulfhedinn-dev/wordle-solver/internal/types"
 )
 
 func TestGenerateShareText(t *testing.T) {
