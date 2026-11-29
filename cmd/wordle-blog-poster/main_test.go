@@ -5,7 +5,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/jarvis-jonsbot/wordle-solver/internal/types"
+	"github.com/ulfhedinn-dev/wordle-solver/internal/types"
 )
 
 func TestGenerateShareText(t *testing.T) {
@@ -117,6 +117,22 @@ func TestGenerateJekyllPost(t *testing.T) {
 	// Check front matter closing.
 	if !strings.Contains(post, "---\n\n") {
 		t.Error("post missing front matter closing")
+	}
+}
+
+func TestPostTimestamp(t *testing.T) {
+	tests := []struct {
+		day  time.Time
+		want string
+	}{
+		{time.Date(2026, 1, 15, 0, 0, 0, 0, time.UTC), "2026-01-15 07:00:00 -0800"},
+		{time.Date(2026, 3, 29, 0, 0, 0, 0, time.UTC), "2026-03-29 07:00:00 -0700"},
+		{time.Date(2026, 11, 29, 0, 0, 0, 0, time.UTC), "2026-11-29 07:00:00 -0800"},
+	}
+	for _, tt := range tests {
+		if got := postTimestamp(tt.day); got != tt.want {
+			t.Errorf("postTimestamp(%s) = %q, want %q", tt.day.Format("2006-01-02"), got, tt.want)
+		}
 	}
 }
 

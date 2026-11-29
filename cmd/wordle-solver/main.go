@@ -10,10 +10,10 @@ import (
 	"os"
 	"strings"
 
-	"github.com/jarvis-jonsbot/wordle-solver/internal/scoring"
-	"github.com/jarvis-jonsbot/wordle-solver/internal/solver"
-	"github.com/jarvis-jonsbot/wordle-solver/internal/types"
-	"github.com/jarvis-jonsbot/wordle-solver/internal/wordlist"
+	"github.com/ulfhedinn-dev/wordle-solver/internal/scoring"
+	"github.com/ulfhedinn-dev/wordle-solver/internal/solver"
+	"github.com/ulfhedinn-dev/wordle-solver/internal/types"
+	"github.com/ulfhedinn-dev/wordle-solver/internal/wordlist"
 )
 
 //go:embed words.txt priority_words.txt

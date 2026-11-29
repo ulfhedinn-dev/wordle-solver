@@ -2,15 +2,15 @@
 
 ## Project Overview
 
-A Wordle solver engine written in Go. Given feedback from Wordle guesses (green/yellow/gray), it narrows down possible words and suggests optimal next guesses using letter-frequency scoring.
+A Wordle solver engine written in Go. Given feedback from Wordle guesses (green/yellow/gray), it narrows down possible words and suggests optimal next guesses. The default scorer is weighted entropy, biased towards a list of likely answers.
 
 Designed to be used as a CLI tool or imported as a library. The solver maintains a word list, applies constraints from each guess, and ranks remaining candidates to minimize average guesses needed.
 
-This will be packaged as an OpenClaw skill for automated daily Wordle solving.
+An OpenClaw cron on the Mac Mini runs it daily (`--simulate`) and publishes the result with [wordle-blog](https://github.com/ulfhedinn-dev/wordle-blog)'s `scripts/new-post.sh`. `cmd/wordle-blog-poster` is an alternative publisher that the cron doesn't use. Releases and rollback are in `docs/releasing.md`.
 
 ## Tech Stack
 
-- **Language**: Go 1.23+
+- **Language**: Go 1.25+ (see `go.mod`)
 - **Linting**: golangci-lint with gofumpt
 - **Testing**: go test (stdlib)
 - **Build**: Makefile
@@ -29,28 +29,27 @@ make dev         # Run the solver interactively
 ```text
 wordle-solver/
 ├── cmd/
-│   └── wordle-solver/
-│       └── main.go          # CLI entrypoint
+│   ├── wordle-solver/
+│   │   ├── main.go              # CLI entrypoint (interactive, --json, --simulate)
+│   │   ├── words.txt            # Embedded list of valid 5-letter guesses
+│   │   └── priority_words.txt   # Embedded list of likely answers
+│   └── wordle-blog-poster/
+│       ├── main.go              # Alternative publisher (not on the daily path)
+│       └── main_test.go
 ├── internal/
-│   ├── solver/
-│   │   ├── solver.go        # Core solver logic
-│   │   └── solver_test.go
-│   ├── wordlist/
-│   │   ├── wordlist.go      # Word list loading + filtering
-│   │   └── wordlist_test.go
-│   └── scoring/
-│       ├── scoring.go       # Letter frequency scoring
-│       └── scoring_test.go
-├── words/
-│   └── words.txt            # 5-letter word list
+│   ├── solver/                  # Core constraint engine
+│   ├── scoring/                 # frequency, entropy, weighted-entropy scorers
+│   ├── types/                   # Shared JSONL round output
+│   └── wordlist/                # Word list loading + filtering
+├── docs/releasing.md            # Releases, pinning on the Mac Mini, rollback
 ├── .github/workflows/ci.yml
-├── .gitignore
 ├── .golangci.yml
 ├── .claude/skills/
 │   └── add-feature.md
 ├── CLAUDE.md
 ├── Makefile
 ├── README.md
+├── renovate.json
 └── go.mod
 ```
 
@@ -74,6 +73,8 @@ Use conventional commits:
 
 Include scope when useful: `feat(solver): add hard-mode constraint checking`
 
+PRs are squash-merged, so the PR title becomes the commit. On `main`, `feat:` cuts a minor release and `fix:` a patch (see `docs/releasing.md`).
+
 ## Don't
 
 - Don't use `os.Exit()` outside of `main.go`
@@ -83,6 +84,7 @@ Include scope when useful: `feat(solver): add hard-mode constraint checking`
 - Don't skip error checks (errcheck linter will catch this)
 - Don't hardcode the word list — load from embedded file or flag
 - Don't use global mutable state
+- Don't hardcode or log secrets. `GITHUB_TOKEN` and `ANTHROPIC_API_KEY` come from the environment
 
 ## Skills
 

@@ -2,7 +2,7 @@
 package solver
 
 import (
-	"github.com/jarvis-jonsbot/wordle-solver/internal/scoring"
+	"github.com/ulfhedinn-dev/wordle-solver/internal/scoring"
 )
 
 // Feedback represents the result of a single letter guess.
