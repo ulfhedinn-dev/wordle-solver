@@ -1,0 +1,38 @@
+version: 2
+
+builds:
+  - id: wordle-solver
+    main: ./cmd/wordle-solver
+    binary: wordle-solver
+    env: [CGO_ENABLED=0]
+    goos: [darwin, linux]
+    goarch: [arm64, amd64]
+    ldflags:
+      - -s -w -X main.version={{ .Version }}
+  - id: wordle-blog-poster
+    main: ./cmd/wordle-blog-poster
+    binary: wordle-blog-poster
+    env: [CGO_ENABLED=0]
+    goos: [darwin, linux]
+    goarch: [arm64, amd64]
+    ldflags:
+      - -s -w
+
+archives:
+  - formats: [tar.gz]
+    name_template: "{{ .ProjectName }}_{{ .Version }}_{{ .Os }}_{{ .Arch }}"
+    files: [README.md, docs/releasing.md]
+
+release:
+  prerelease: auto
+
+checksum:
+  name_template: checksums.txt
+
+changelog:
+  use: git
+  filters:
+    exclude:
+      - "^chore"
+      - "^docs"
+      - "^test"
