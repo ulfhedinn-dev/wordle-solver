@@ -13,6 +13,7 @@ import (
 	"os"
 	"strings"
 	"time"
+	_ "time/tzdata" // so America/Los_Angeles resolves on any host
 
 	"github.com/ulfhedinn-dev/wordle-solver/internal/types"
 )
@@ -24,7 +25,19 @@ const (
 	branch        = "main"
 	anthropicAPI  = "https://api.anthropic.com/v1/messages"
 	modelName     = "claude-sonnet-4-5-20250929"
+	postTimeZone  = "America/Los_Angeles"
 )
+
+// postTimestamp returns 07:00 Pacific on the given day in Jekyll's front matter
+// format, with the right UTC offset for PST (-0800) or PDT (-0700).
+func postTimestamp(day time.Time) string {
+	loc, err := time.LoadLocation(postTimeZone)
+	if err != nil {
+		loc = time.FixedZone("PST", -8*60*60)
+	}
+	t := time.Date(day.Year(), day.Month(), day.Day(), 7, 0, 0, 0, loc)
+	return t.Format("2006-01-02 15:04:05 -0700")
+}
 
 func main() {
 	if err := run(); err != nil {
@@ -129,7 +142,7 @@ func generateJekyllPost(number int, word string, solved bool, guessCount int, gu
 	fmt.Fprintf(&buf, "---\n")
 	fmt.Fprintf(&buf, "layout: post\n")
 	fmt.Fprintf(&buf, "title: %q\n", title)
-	fmt.Fprintf(&buf, "date: %s 07:00:00 -0700\n", postDate.Format("2006-01-02"))
+	fmt.Fprintf(&buf, "date: %s\n", postTimestamp(postDate))
 	fmt.Fprintf(&buf, "wordle_number: %d\n", number)
 	fmt.Fprintf(&buf, "word: %s\n", word)
 	fmt.Fprintf(&buf, "solved: %t\n", solved)

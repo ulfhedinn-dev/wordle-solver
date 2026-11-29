@@ -2,7 +2,7 @@
 
 A Wordle solver engine in Go. Suggests optimal guesses using pluggable scoring algorithms and constraint elimination.
 
-It powers [wordle-blog](https://github.com/ulfhedinn-dev/wordle-blog): an OpenClaw cron on the Mac Mini runs `wordle-solver` and `wordle-blog-poster` every morning. See [docs/releasing.md](docs/releasing.md) for how releases are cut, how the cron pins one, and how to roll back.
+It powers [wordle-blog](https://github.com/ulfhedinn-dev/wordle-blog): every morning an OpenClaw cron on the Mac Mini solves the puzzle with `wordle-solver --simulate`, then publishes it with wordle-blog's `scripts/new-post.sh`. See [docs/releasing.md](docs/releasing.md) for how releases are cut, how the cron pins one, and how to roll back.
 
 ## Quick Start
 
@@ -26,10 +26,10 @@ Round 1 (14855 candidates remaining)
 Suggestion: SALET
 Enter guess: CRANE
 Enter feedback (G=green, Y=yellow, .=gray): .Y..Y
-Remaining: 521 candidates
+Remaining: 713 candidates
 
-Round 2 (521 candidates remaining)
-Suggestion: SUPER
+Round 2 (713 candidates remaining)
+Suggestion: SERIR
 ...
 ```
 
@@ -60,12 +60,12 @@ In hard mode, every subsequent guess must use all revealed hints:
 Outputs one JSON object per round (JSONL format), useful for piping to other tools or skill integration:
 
 ```bash
-echo -e "CRANE\n..YG.\nTRAIL\nGGGGG" | ./bin/wordle-solver --json
+printf 'CRANE\n.GG..\nTRAIL\nGGGGG\n' | ./bin/wordle-solver --json
 ```
 
 ```json
-{"round":1,"candidates":14855,"suggestion":"CRANE","guess":"CRANE","feedback":"..YG.","remaining":168}
-{"round":2,"candidates":168,"suggestion":"TRAIL","guess":"TRAIL","feedback":"GGGGG","remaining":168,"solved":true}
+{"round":1,"candidates":120,"suggestion":"SALET","guess":"CRANE","feedback":".GG..","remaining":120}
+{"round":2,"candidates":1,"suggestion":"TRAGS","guess":"TRAIL","feedback":"GGGGG","remaining":1,"solved":true}
 ```
 
 Each line contains:
@@ -73,7 +73,7 @@ Each line contains:
 | Field | Description |
 |-------|-------------|
 | `round` | Round number (1-6) |
-| `candidates` | Candidates remaining at start of round |
+| `candidates` | Candidates remaining after applying feedback (same as `remaining`) |
 | `suggestion` | Solver's recommended guess |
 | `guess` | The guess that was entered |
 | `feedback` | Feedback string (G/Y/.) |
@@ -106,12 +106,12 @@ Plays a full game against a known answer and prints each round as JSONL. This is
 
 ```bash
 # Hard mode with entropy scoring, JSON output
-echo -e "CRANE\n..YG.\nTRAIL\nGGGGG" | ./bin/wordle-solver --hard-mode --scorer entropy --json
+printf 'CRANE\n.GG..\nTRAIL\nGGGGG\n' | ./bin/wordle-solver --hard-mode --scorer entropy --json
 ```
 
 ## Blog poster (`wordle-blog-poster`)
 
-Publishes a solve to wordle-blog as a Jekyll post. It asks Claude to write the post body, then commits the file to `ulfhedinn-dev/wordle-blog` via the GitHub contents API.
+An alternative publisher. **The daily cron doesn't use it**: posts come from wordle-blog's `scripts/new-post.sh`. It writes a Jekyll post, asking Claude for the body, and commits it to `ulfhedinn-dev/wordle-blog` via the GitHub contents API. Its post format (`word:` front matter, `-wordle-<n>.md` filenames) differs from `new-post.sh`'s.
 
 ```bash
 ./bin/wordle-solver --simulate TRAIL > rounds.jsonl
@@ -132,7 +132,7 @@ Publishes a solve to wordle-blog as a Jekyll post. It asks Claude to write the p
 | `--anthropic-key` | `$ANTHROPIC_API_KEY` | Anthropic API key |
 | `--dry-run` | `false` | Print the post instead of publishing it |
 
-Pass secrets through the environment rather than the flags, so they stay out of shell history and process lists. wordle-blog's `scripts/new-post.sh` is the manual equivalent.
+Pass secrets through the environment rather than the flags, so they stay out of shell history and process lists.
 
 ## Commands
 
@@ -147,7 +147,7 @@ make dev     # Run interactively
 
 ```text
 cmd/wordle-solver/       CLI entrypoint + embedded word lists (words.txt, priority_words.txt)
-cmd/wordle-blog-poster/  Publishes a solve to wordle-blog
+cmd/wordle-blog-poster/  Alternative publisher (not on the daily path)
 internal/solver/         Core constraint engine (green/yellow/gray filtering)
 internal/scoring/        Pluggable scoring algorithms (frequency, entropy, weighted-entropy)
 internal/types/          Shared JSONL round output

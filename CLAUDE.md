@@ -6,7 +6,7 @@ A Wordle solver engine written in Go. Given feedback from Wordle guesses (green/
 
 Designed to be used as a CLI tool or imported as a library. The solver maintains a word list, applies constraints from each guess, and ranks remaining candidates to minimize average guesses needed.
 
-An OpenClaw cron on the Mac Mini runs it daily (`--simulate`), and `wordle-blog-poster` publishes the result to [wordle-blog](https://github.com/ulfhedinn-dev/wordle-blog). Releases and rollback are in `docs/releasing.md`.
+An OpenClaw cron on the Mac Mini runs it daily (`--simulate`) and publishes the result with [wordle-blog](https://github.com/ulfhedinn-dev/wordle-blog)'s `scripts/new-post.sh`. `cmd/wordle-blog-poster` is an alternative publisher that the cron doesn't use. Releases and rollback are in `docs/releasing.md`.
 
 ## Tech Stack
 
@@ -34,7 +34,7 @@ wordle-solver/
 │   │   ├── words.txt            # Embedded list of valid 5-letter guesses
 │   │   └── priority_words.txt   # Embedded list of likely answers
 │   └── wordle-blog-poster/
-│       ├── main.go              # Publishes a solve to wordle-blog
+│       ├── main.go              # Alternative publisher (not on the daily path)
 │       └── main_test.go
 ├── internal/
 │   ├── solver/                  # Core constraint engine
