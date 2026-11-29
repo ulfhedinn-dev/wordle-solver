@@ -2,6 +2,8 @@
 
 A Wordle solver engine in Go. Suggests optimal guesses using pluggable scoring algorithms and constraint elimination.
 
+It powers [wordle-blog](https://github.com/ulfhedinn-dev/wordle-blog): an OpenClaw cron on the Mac Mini runs `wordle-solver` and `wordle-blog-poster` every morning. See [docs/releasing.md](docs/releasing.md) for how releases are cut, how the cron pins one, and how to roll back.
+
 ## Quick Start
 
 ```bash
@@ -15,12 +17,13 @@ make build
 
 ```text
 $ ./bin/wordle-solver
-Loaded 14855 words.
-Scorer: frequency
-Best opener: CRANE
+Loaded 14855 words (2309 priority).
+Scorer: weighted-entropy
+Priority weight (β): 0.10
+Best opener: SALET
 
 Round 1 (14855 candidates remaining)
-Suggestion: CRANE
+Suggestion: SALET
 Enter guess: CRANE
 Enter feedback (G=green, Y=yellow, .=gray): .Y..Y
 Remaining: 521 candidates
@@ -36,7 +39,10 @@ Suggestion: SUPER
 |------|---------|-------------|
 | `--hard-mode` | `false` | Enforce Wordle hard mode (must reuse revealed hints) |
 | `--json` | `false` | Output each round as a JSON line (JSONL) |
-| `--scorer` | `frequency` | Scoring algorithm: `frequency` or `entropy` |
+| `--scorer` | `weighted-entropy` | Scoring algorithm: `frequency`, `entropy` or `weighted-entropy` |
+| `--priority-weight` | `0.1` | Weight for non-priority words in `weighted-entropy` (0 = only likely answers, 1 = uniform) |
+| `--opener` | `SALET` | Opening guess; pass `--opener=""` to compute one |
+| `--simulate` | | Solve against a known answer without reading stdin; implies `--json` |
 
 ### Hard Mode (`--hard-mode`)
 
@@ -74,16 +80,26 @@ Each line contains:
 | `remaining` | Candidates remaining after applying feedback |
 | `solved` | `true` on the final round if solved (omitted otherwise) |
 
+### Simulation (`--simulate`)
+
+Plays a full game against a known answer and prints each round as JSONL. This is how the daily cron solves without a human typing feedback:
+
+```bash
+./bin/wordle-solver --simulate TRAIL
+```
+
 ### Scoring Algorithms (`--scorer`)
 
-**`frequency`** (default) — Scores words by per-position letter frequency. Prefers words with diverse, commonly-occurring letters. Fast, good for most games.
+**`weighted-entropy`** (default) — Entropy scoring weighted towards `priority_words.txt`, the list of likely answers. Other valid words still count, scaled by `--priority-weight`.
+
+**`frequency`** — Scores words by per-position letter frequency. Prefers words with diverse, commonly-occurring letters. Fast, good for most games.
 
 **`entropy`** — Information-theoretic scoring. For each candidate, simulates all possible feedback patterns and picks the guess that maximizes Shannon entropy (expected information gain). Slower but generally optimal.
 
 ```bash
-# Compare openers
-./bin/wordle-solver --scorer frequency  # suggests CRANE
-./bin/wordle-solver --scorer entropy    # may suggest differently
+# Compute an opener instead of using SALET
+./bin/wordle-solver --opener="" --scorer frequency
+./bin/wordle-solver --opener="" --scorer entropy
 ```
 
 ### Combining Flags
@@ -92,6 +108,31 @@ Each line contains:
 # Hard mode with entropy scoring, JSON output
 echo -e "CRANE\n..YG.\nTRAIL\nGGGGG" | ./bin/wordle-solver --hard-mode --scorer entropy --json
 ```
+
+## Blog poster (`wordle-blog-poster`)
+
+Publishes a solve to wordle-blog as a Jekyll post. It asks Claude to write the post body, then commits the file to `ulfhedinn-dev/wordle-blog` via the GitHub contents API.
+
+```bash
+./bin/wordle-solver --simulate TRAIL > rounds.jsonl
+./bin/wordle-blog-poster \
+  --word TRAIL --number 1234 --solved \
+  --guesses-json "$(jq -s -c . rounds.jsonl)" \
+  --dry-run
+```
+
+| Flag | Default | Description |
+|------|---------|-------------|
+| `--word` | | The answer (required) |
+| `--number` | | Wordle puzzle number (required) |
+| `--date` | today | Solve date, `YYYY-MM-DD` |
+| `--solved` | `false` | Whether the solve succeeded |
+| `--guesses-json` | | JSON array of rounds, as printed by `--json`/`--simulate` (required) |
+| `--github-token` | `$GITHUB_TOKEN` | Token that can write to wordle-blog |
+| `--anthropic-key` | `$ANTHROPIC_API_KEY` | Anthropic API key |
+| `--dry-run` | `false` | Print the post instead of publishing it |
+
+Pass secrets through the environment rather than the flags, so they stay out of shell history and process lists. wordle-blog's `scripts/new-post.sh` is the manual equivalent.
 
 ## Commands
 
@@ -105,10 +146,13 @@ make dev     # Run interactively
 ## Project Structure
 
 ```text
-cmd/wordle-solver/   CLI entrypoint + embedded word list
-internal/solver/     Core constraint engine (green/yellow/gray filtering)
-internal/scoring/    Pluggable scoring algorithms (frequency, entropy)
-internal/wordlist/   Word list loader
+cmd/wordle-solver/       CLI entrypoint + embedded word lists (words.txt, priority_words.txt)
+cmd/wordle-blog-poster/  Publishes a solve to wordle-blog
+internal/solver/         Core constraint engine (green/yellow/gray filtering)
+internal/scoring/        Pluggable scoring algorithms (frequency, entropy, weighted-entropy)
+internal/types/          Shared JSONL round output
+internal/wordlist/       Word list loader
+docs/releasing.md        Releases, pinning on the Mac Mini, rollback
 ```
 
 ## License

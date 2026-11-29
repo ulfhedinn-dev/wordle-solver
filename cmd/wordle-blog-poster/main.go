@@ -14,12 +14,12 @@ import (
 	"strings"
 	"time"
 
-	"github.com/jarvis-jonsbot/wordle-solver/internal/types"
+	"github.com/ulfhedinn-dev/wordle-solver/internal/types"
 )
 
 const (
 	githubAPIBase = "https://api.github.com"
-	repoOwner     = "jarvis-jonsbot"
+	repoOwner     = "ulfhedinn-dev"
 	repoName      = "wordle-blog"
 	branch        = "main"
 	anthropicAPI  = "https://api.anthropic.com/v1/messages"
