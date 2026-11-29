@@ -1,9 +1,10 @@
 # Releasing and rolling back
 
-Nothing deploys from this repo. The OpenClaw cron on the Mac Mini runs the
-`wordle-solver` and `wordle-blog-poster` binaries every morning to publish
-[wordle-blog](https://github.com/ulfhedinn-dev/wordle-blog). This repo's job is
-to produce versioned binaries for that cron to run.
+Nothing deploys from this repo. Every morning the OpenClaw cron on the Mac Mini
+solves the day's puzzle with `wordle-solver --simulate`, then publishes it with
+[wordle-blog](https://github.com/ulfhedinn-dev/wordle-blog)'s
+`scripts/new-post.sh`. This repo's job is to produce versioned binaries for that
+cron to run.
 
 ## How a release happens
 
@@ -18,7 +19,8 @@ to produce versioned binaries for that cron to run.
 3. Commits that don't bump a version (`chore:`, `docs:`, `test:`, Renovate's
    `chore(deps):`) don't cut a release on their own. They ship with the next
    `feat`/`fix`. To release them sooner, run **Actions → Release → Run workflow**
-   and pick a bump.
+   on `main` and pick a bump. Manual runs are refused on other branches, and
+   they run the tests before tagging.
 
 `wordle-solver --version` prints the version a binary was built from
 (`dev` for local builds).
@@ -28,16 +30,18 @@ to produce versioned binaries for that cron to run.
 The cron should run a specific release rather than whatever is checked out:
 
 ```bash
+set -euo pipefail
 VERSION=0.2.0   # the release to run
 curl -fsSLO "https://github.com/ulfhedinn-dev/wordle-solver/releases/download/v${VERSION}/wordle-solver_${VERSION}_darwin_arm64.tar.gz"
 curl -fsSLO "https://github.com/ulfhedinn-dev/wordle-solver/releases/download/v${VERSION}/checksums.txt"
 shasum -a 256 --ignore-missing -c checksums.txt
-tar -xzf "wordle-solver_${VERSION}_darwin_arm64.tar.gz" wordle-solver wordle-blog-poster
+tar -xzf "wordle-solver_${VERSION}_darwin_arm64.tar.gz" wordle-solver
 ./wordle-solver --version
 ```
 
-Install both binaries somewhere stable (for example `~/.local/bin`) and point
-the cron at that path.
+Install the binary somewhere stable (for example `~/.local/bin`) and point the
+cron at that path. The archive also contains `wordle-blog-poster`, an
+alternative publisher that the daily cron doesn't use.
 
 ## Rolling back
 
