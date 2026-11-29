@@ -19,6 +19,9 @@ import (
 //go:embed words.txt priority_words.txt
 var wordsFS embed.FS
 
+// version is set at release time via -ldflags "-X main.version=...".
+var version = "dev"
+
 // simulateFeedback computes Wordle feedback for a guess against a known answer.
 // Returns a 5-char string: G=green, Y=yellow, .=gray.
 func simulateFeedback(guess, answer string) string {
@@ -55,7 +58,13 @@ func run() error {
 	priorityWeight := flag.Float64("priority-weight", 0.1, "Weight for non-priority words in weighted-entropy scorer (0=pure priority, 1=uniform)")
 	opener := flag.String("opener", "SALET", "Opening word (leave empty to compute)")
 	simulate := flag.String("simulate", "", "Simulate solving a known answer (no stdin needed; implies --json)")
+	showVersion := flag.Bool("version", false, "Print the version and exit")
 	flag.Parse()
+
+	if *showVersion {
+		fmt.Println(version)
+		return nil
+	}
 
 	// Load priority word list (used by weighted-entropy scorer).
 	pf, err := wordsFS.Open("priority_words.txt")
