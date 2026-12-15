@@ -19,14 +19,27 @@ import (
 )
 
 const (
-	githubAPIBase = "https://api.github.com"
-	repoOwner     = "ulfhedinn-dev"
-	repoName      = "wordle-blog"
-	branch        = "main"
-	anthropicAPI  = "https://api.anthropic.com/v1/messages"
-	modelName     = "claude-sonnet-4-5-20250929"
-	postTimeZone  = "America/Los_Angeles"
+	repoOwner    = "ulfhedinn-dev"
+	repoName     = "wordle-blog"
+	branch       = "main"
+	modelName    = "claude-sonnet-4-5-20250929"
+	postTimeZone = "America/Los_Angeles"
 )
+
+// API endpoints are variables so tests can point them at httptest servers.
+var (
+	githubAPIBase = "https://api.github.com"
+	anthropicAPI  = "https://api.anthropic.com/v1/messages"
+)
+
+// defaultPostDate is the --date default: today in the blog's Pacific time zone, not the host's.
+func defaultPostDate(now time.Time) string {
+	loc, err := time.LoadLocation(postTimeZone)
+	if err != nil {
+		loc = time.FixedZone("PST", -8*60*60)
+	}
+	return now.In(loc).Format("2006-01-02")
+}
 
 // postTimestamp returns 07:00 Pacific on the given day in Jekyll's front matter
 // format, with the right UTC offset for PST (-0800) or PDT (-0700).
@@ -40,23 +53,26 @@ func postTimestamp(day time.Time) string {
 }
 
 func main() {
-	if err := run(); err != nil {
+	if err := run(os.Args[1:], os.Stdout); err != nil {
 		log.Fatalf("Error: %v", err)
 	}
 }
 
-func run() error {
+func run(args []string, stdout io.Writer) error {
+	fs := flag.NewFlagSet("wordle-blog-poster", flag.ContinueOnError)
 	var (
-		word         = flag.String("word", "", "The answer word (required, uppercase)")
-		number       = flag.Int("number", 0, "Wordle puzzle number (required)")
-		dateStr      = flag.String("date", time.Now().Format("2006-01-02"), "Date of the solve (YYYY-MM-DD)")
-		solved       = flag.Bool("solved", false, "Did we solve it?")
-		guessesJSON  = flag.String("guesses-json", "", "JSON array of RoundOutput structs")
-		githubToken  = flag.String("github-token", os.Getenv("GITHUB_TOKEN"), "GitHub PAT")
-		anthropicKey = flag.String("anthropic-key", os.Getenv("ANTHROPIC_API_KEY"), "Anthropic API key")
-		dryRun       = flag.Bool("dry-run", false, "Print post content but don't push")
+		word         = fs.String("word", "", "The answer word (required, uppercase)")
+		number       = fs.Int("number", 0, "Wordle puzzle number (required)")
+		dateStr      = fs.String("date", defaultPostDate(time.Now()), "Date of the solve (YYYY-MM-DD, default today in Pacific time)")
+		solved       = fs.Bool("solved", false, "Did we solve it?")
+		guessesJSON  = fs.String("guesses-json", "", "JSON array of RoundOutput structs")
+		githubToken  = fs.String("github-token", os.Getenv("GITHUB_TOKEN"), "GitHub PAT")
+		anthropicKey = fs.String("anthropic-key", os.Getenv("ANTHROPIC_API_KEY"), "Anthropic API key")
+		dryRun       = fs.Bool("dry-run", false, "Print post content but don't push")
 	)
-	flag.Parse()
+	if err := fs.Parse(args); err != nil {
+		return err
+	}
 
 	if *word == "" {
 		return fmt.Errorf("--word is required")
@@ -105,8 +121,8 @@ func run() error {
 	postContent := generateJekyllPost(*number, *word, *solved, guessCount, guesses, postDate, blogBody)
 
 	if *dryRun {
-		fmt.Println(postContent)
-		return nil
+		_, err := fmt.Fprintln(stdout, postContent)
+		return err
 	}
 
 	// Generate filename.
@@ -118,9 +134,8 @@ func run() error {
 	}
 
 	postURL := fmt.Sprintf("https://github.com/%s/%s/blob/%s/%s", repoOwner, repoName, branch, filename)
-	fmt.Printf("✅ Post published: %s\n", postURL)
-
-	return nil
+	_, err = fmt.Fprintf(stdout, "✅ Post published: %s\n", postURL)
+	return err
 }
 
 // generateJekyllPost creates the full Jekyll post content.
